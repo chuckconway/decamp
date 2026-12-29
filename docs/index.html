@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decamp: move your windows off the other monitor</title>
+<meta name="description" content="A free, open source macOS menu bar app that moves your open windows from one monitor to another.">
+<meta property="og:title" content="Decamp">
+<meta property="og:description" content="Share a monitor with another computer? Decamp brings back the windows you left on it. Free for macOS.">
+<meta property="og:image" content="https://chuckconway.github.io/decamp/og.png">
+<meta property="og:url" content="https://chuckconway.github.io/decamp/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="brand" href="#top"><img src="icon.png" alt="" width="36" height="36">Decamp</a>
+    <span><a href="#get">Install</a><a href="https://github.com/chuckconway/decamp">GitHub</a></span>
+  </nav>
+  <div class="wrap pitch" id="top">
+    <h1>Get your windows back from the other monitor</h1>
+    <div>
+      <p>You switch a shared monitor to your work computer. Your Mac thinks it's still there, and leaves windows on a screen you can't see. Decamp moves them, from the menu bar.</p>
+      <p class="actions"><a class="button" href="https://github.com/chuckconway/decamp/releases/download/v0.9.0/Decamp-0.9.0.zip">Download for Mac</a><span>Free. macOS 15 or later.</span></p>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="status"><p id="say" aria-live="polite">Try it: click the left monitor, or one app under it.</p><button id="back" class="text" hidden>Put back</button></div>
+    <div class="stage" id="stage">
+      <div class="monitor left"><div class="screen work" aria-hidden="true"><b>Work computer</b><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="monitor right"><div class="screen home"></div></div>
+      <div id="windows" aria-hidden="true"></div>
+      <button class="hit left" id="hit0" aria-label="Move everything on Left"></button>
+      <button class="hit right" id="hit1" aria-label="Move everything on Right"></button>
+    </div>
+  </div>
+  <div class="desk"><div class="wrap trays">
+    <div><h2>Left</h2><p id="count0"></p><div class="tray" id="tray0"></div></div>
+    <div><h2>Right</h2><p id="count1"></p><div class="tray" id="tray1"></div></div>
+  </div></div>
+</header>
+
+<main>
+<section class="coral">
+  <div class="wrap pair">
+    <img src="drag.png" width="468" height="372" alt="Decamp's panel while Mail is dragged from the left monitor to the right one, which is outlined and says Drop here">
+    <div>
+      <h2>Take one app, or all of them</h2>
+      <p>Click a monitor and everything on it moves. To move a single app, click its icon, or drag it to where you want it.</p>
+      <p>The panel shows what's really on each monitor, so you know what you left behind before you move it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="chalk">
+  <div class="wrap pair flip">
+    <div>
+      <h2>Three monitors, or more</h2>
+      <p>Decamp draws your monitors as they're arranged on your desk, upright ones too. Click what to move, then where it should go.</p>
+    </div>
+    <img src="three.png" width="512" height="343" alt="Decamp's panel with three monitors, one of them upright, asking where the windows on the left one should go">
+  </div>
+  <div class="wrap">
+    <h2>Windows arrive the way they left</h2>
+    <dl>
+      <div><dt>Same size, same spot</dt><dd>Windows keep their size and relative position, and shrink only if the new monitor is too small.</dd></div>
+      <div><dt>Minimized and full screen</dt><dd>Minimized windows move too. Full-screen ones leave full screen, move, and go back in.</dd></div>
+      <div><dt>Put back</dt><dd>When the monitor is yours again, return only the windows Decamp moved to exactly where they were.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="night" id="get">
+  <div class="wrap get">
+    <div>
+      <h2>Install Decamp</h2>
+      <ol>
+        <li><a href="https://github.com/chuckconway/decamp/releases/download/v0.9.0/Decamp-0.9.0.zip">Download Decamp 0.9.0</a> and open the zip.</li>
+        <li>Drag <strong>Decamp</strong> into your <strong>Applications</strong> folder and open it. Two small monitors appear in the menu bar.</li>
+        <li>Click them, then <strong>Open Accessibility settings</strong>, and turn Decamp on.</li>
+      </ol>
+      <p>For Apple silicon and Intel, signed and notarized by Apple. This is an early version, tested so far on macOS 27 with Apple silicon. If something's off on your Mac, <a href="https://github.com/chuckconway/decamp/issues">tell me on GitHub</a>.</p>
+    </div>
+    <div>
+      <h2>Good to know</h2>
+      <h3>Why it needs Accessibility access</h3>
+      <p>macOS requires it for any app that moves other apps' windows. Decamp uses it to read where windows are and to move them.</p>
+      <h3>What leaves your Mac</h3>
+      <p>Nothing. Decamp never connects to the internet, and <a href="https://github.com/chuckconway/decamp">the code is open</a> if you'd like to check.</p>
+      <h3>What it can't move</h3>
+      <p>Windows on Spaces other than the one you're looking at, and the few apps that don't let their windows be moved.</p>
+    </div>
+  </div>
+  <footer class="wrap"><span>Decamp is free and open source, under the MIT license.</span><a href="https://github.com/chuckconway/decamp">Source on GitHub</a></footer>
+</section>
+</main>
+
+<script src="demo.js"></script>
+</body>
+</html>

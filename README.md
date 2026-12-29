@@ -4,6 +4,9 @@ Moves your open windows from one monitor to another. A free menu bar app for mac
 
 ![Decamp's panel: two monitors with their open windows, and the apps on each](docs/panel.png)
 
+[Try it in your browser](https://chuckconway.github.io/decamp/), or
+[download it](https://github.com/chuckconway/decamp/releases/latest).
+
 It's for a monitor you share with another computer. When you switch it to the other input, your Mac still
 thinks it's connected, and leaves windows on a screen you can't see. Decamp shows you what's there and
 brings it back.
@@ -50,6 +53,10 @@ Accessibility access for your terminal.
 - `DecampKit` finds and moves windows, and holds the geometry behind it.
 - `DecampUI` is the panel and its model.
 - `Decamp` is the menu bar icon and the window the panel lives in.
+
+To cut a release: set the version in `Resources/Info.plist` and `docs/index.html`, commit, run
+`NOTARY_PROFILE=<profile> ./build.sh --release`, and attach the zip to a GitHub release tagged `v<version>`.
+The product page is served from `docs/`.
 
 ## License
 
