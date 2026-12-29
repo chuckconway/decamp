@@ -47,4 +47,15 @@ struct AccessTests {
         #expect(notice("Notes", "Mail", "Xcode", "Zed") == "Decamp isn’t allowed to move Mail, Notes and 2 other apps.")
         #expect(DecampModel(sample: [], windows: []).accessNotice == nil)
     }
+
+    @MainActor @Test func theChosenStepsAreStillThereWhenThePanelOpensAgain() {
+        let model = DecampModel(sample: [], windows: [], access: .none)
+        #expect(model.accessChoice == nil)
+        model.choose(.chosenApps)
+        model.toggleExplanation()
+        model.open()
+        #expect(model.accessChoice == .chosenApps)
+        #expect(!model.explainsAccess)
+        #expect(!model.isSettingUp)
+    }
 }

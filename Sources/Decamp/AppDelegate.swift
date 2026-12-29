@@ -67,7 +67,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func closeOnOutsideClick() {
         guard outsideClicks == nil else { return }
         outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            MainActor.assumeIsolated { self?.close() }
+            MainActor.assumeIsolated {
+                guard let self, !self.model.isSettingUp else { return }
+                self.close()
+            }
         }
     }
 

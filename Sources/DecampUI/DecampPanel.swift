@@ -75,45 +75,92 @@ public struct DecampPanel: View {
     private var permission: some View {
         VStack(alignment: .leading, spacing: 18) {
             if DecampModel.choosesApps {
-                VStack(alignment: .leading, spacing: 8) {
-                    step(1, "Open settings, click **+** and choose **Decamp**.")
-                    step(2, "Click **Override System Protections**.")
-                    step(3, "macOS shows five warnings. Click **OK** beside each one, then "
-                        + "**Allow System & App Protection Override**.")
-                    step(4, "Click Decamp in the menu bar again.")
+                HStack(alignment: .top, spacing: 12) {
+                    choice(.everyApp, "Every app", "Everything Decamp can do, like clearing a whole monitor. Needs full access to your Mac.")
+                    choice(.chosenApps, "Only apps I pick", "Moves those apps and leaves the rest behind. Needs access to those apps only.")
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                if let choice = model.accessChoice { steps(choice) }
             }
             if model.explainsAccess { explanation }
-            HStack(spacing: 20) {
-                Button { model.openAccessSettings() } label: {
-                    Text("Open settings")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color(0x2a0f08))
-                        .padding(.horizontal, 20).padding(.vertical, 12)
-                        .background(Color.coral, in: Capsule())
+            if !DecampModel.choosesApps || model.accessChoice != nil {
+                HStack(spacing: 20) {
+                    Button { model.openAccessSettings() } label: {
+                        Text("Open settings")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Color(0x2a0f08))
+                            .padding(.horizontal, 20).padding(.vertical, 12)
+                            .background(Color.coral, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    link(model.explainsAccess ? "Show less" : "What am I agreeing to?") { model.toggleExplanation() }
                 }
-                .buttonStyle(.plain)
-                link(model.explainsAccess ? "Show less" : "What am I agreeing to?") { model.toggleExplanation() }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(EdgeInsets(top: 10, leading: 24, bottom: 26, trailing: 24))
     }
 
+    private func choice(_ choice: DecampModel.AccessChoice, _ title: String, _ detail: String) -> some View {
+        let isChosen = model.accessChoice == choice
+        return Button { model.choose(choice) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(title).font(.system(size: 15, weight: .semibold))
+                    Spacer(minLength: 0)
+                    Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(isChosen ? Color.coral : Color.mist)
+                }
+                Text(detail).font(.system(size: 13)).foregroundStyle(Color.mist)
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.desk, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(isChosen ? Color.coral : Color(0x2a5960), lineWidth: isChosen ? 2 : 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    private func steps(_ choice: DecampModel.AccessChoice) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            step(1, "Click **Open settings**, then **+**, and choose **Decamp**.")
+            switch choice {
+            case .everyApp:
+                step(2, "Click **Override System Protections**.")
+                step(3, "macOS warns you, and shows your own photos and message counts. **Your Mac adds those. "
+                    + "Decamp hasn’t seen them.**")
+                step(4, "Click **OK** beside each warning, then **Allow System & App Protection Override**.")
+            case .chosenApps:
+                step(2, "Click **Choose Apps** and pick the ones Decamp may move.")
+                step(3, "Set each one to **Always**, so macOS doesn’t keep asking.")
+            }
+        }
+    }
+
     private var explanation: some View {
         VStack(alignment: .leading, spacing: 10) {
-            point(DecampModel.choosesApps
-                ? "**The warnings are the same for every app that asks.** They cover everything macOS would let it do, "
-                    + "like reading your data and controlling your Mac."
-                : "**This is a powerful permission.** macOS would let an app that has it read your screen and control "
-                    + "your Mac.")
+            if !DecampModel.choosesApps {
+                point("**This is a powerful permission.** macOS would let an app that has it read your screen and "
+                    + "control your Mac.")
+            } else if model.accessChoice == .chosenApps {
+                point("**Full control of the apps you pick.** Decamp only needs to move their windows, but macOS has "
+                    + "no permission for just that.")
+            } else {
+                point("**Far more than Decamp needs.** macOS has no permission for just moving windows, so every app "
+                    + "that asks gets the same warnings.")
+            }
             point("**What Decamp does:** sees which apps are open and where their windows are, and moves them. It looks "
                 + "only while this panel is open or it’s moving windows.")
             point("**What it doesn’t do:** open your files, messages or photos, read web pages, window titles or what "
                 + "you type, or connect to the internet.")
             point("**macOS can’t hold Decamp to that,** so you’re trusting the app. Its code is public.")
             if DecampModel.choosesApps {
-                point("**To allow less,** click **Choose Apps** in step 2. Decamp then moves only the apps you pick.")
                 link("Compare Decamp with each warning") { model.openWarningsPage() }
             }
         }

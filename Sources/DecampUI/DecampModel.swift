@@ -31,6 +31,13 @@ public final class DecampModel {
     private(set) var drag: Drag?
     /// What the panel should point out: the app being dragged, pointed at or picked.
     var highlighted: Cargo? { drag?.cargo ?? hovered ?? picked }
+    enum AccessChoice: CaseIterable { case everyApp, chosenApps }
+    /// How much someone wants to allow, where macOS lets them choose. Kept while Decamp runs, so the
+    /// steps are still there if the panel is opened again halfway.
+    private(set) var accessChoice: AccessChoice?
+    /// The panel stays open next to settings, so the steps can be read while following them.
+    public var isSettingUp: Bool { openedSettings && access == .none }
+    private var openedSettings = false
     /// Whether the permission screen also explains what allowing Decamp means.
     private(set) var explainsAccess = false
     private(set) var result: String?
@@ -80,7 +87,7 @@ public final class DecampModel {
     var detail: String {
         if access == .none {
             return Self.choosesApps
-                ? "macOS asks you to allow any app that moves other apps’ windows."
+                ? "How much do you want to allow? You can change it later."
                 : "Turn it on in Accessibility settings to move windows."
         }
         if displays.count < 2 { return "Connect another one to move windows between them." }
@@ -118,7 +125,7 @@ public final class DecampModel {
     public func open() {
         (picked, hovered, drag, result, problem) = (nil, nil, nil, nil, nil)
         opensAtLogin = SMAppService.mainApp.status == .enabled
-        explainsAccess = false
+        (explainsAccess, openedSettings) = (false, false)
         if !AXIsProcessTrusted() { access = .none }
         displays = Display.connected()
     }
@@ -243,6 +250,7 @@ public final class DecampModel {
     private static func count(_ n: Int) -> String { n == 1 ? "1 window" : "\(n) windows" }
 
     func openAccessSettings() {
+        openedSettings = true
         // Asking adds Decamp to the list, or since 27.3 to Recently Requested in its + menu. The value
         // is that of kAXTrustedCheckOptionPrompt.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
@@ -250,7 +258,12 @@ public final class DecampModel {
         if let url = URL(string: pane) { NSWorkspace.shared.open(url) }
     }
 
-    public func toggleExplanation() {
+    func choose(_ choice: AccessChoice) {
+        accessChoice = choice
+        onResize()
+    }
+
+    func toggleExplanation() {
         explainsAccess.toggle()
         onResize()
     }

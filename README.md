@@ -33,10 +33,11 @@ Decamp to your Applications folder. It's signed and notarized by Apple.
 The first time, click its icon and then **Open settings**, and allow Decamp there. macOS requires that for any
 app that moves other apps' windows:
 
-- **macOS 27.3 or later:** under System & App Protection Override, click **+** and choose Decamp, then
-  **Override System Protections**. macOS shows five warnings about everything the permission allows.
-  [Here's what Decamp does about each one](https://chuckconway.github.io/decamp/#permission). To allow less,
-  click **Choose Apps**: Decamp then moves only the ones you pick, and tells you when others are left out.
+- **macOS 27.3 or later:** choose how much to allow, and Decamp shows the steps.
+  - **Every app** is everything Decamp can do, like clearing a whole monitor. macOS shows five strong warnings
+    about everything the permission allows. [Here's what Decamp does about each
+    one](https://chuckconway.github.io/decamp/#permission).
+  - **Only apps I pick** limits Decamp to those. It leaves the rest behind and tells you which.
 - **Earlier versions:** turn Decamp on under Accessibility.
 
 Decamp uses this to read where windows are and to move them, only while its panel is open or it's moving
