@@ -55,9 +55,9 @@ something. It makes no network connections and collects nothing.
 ./build.sh install   # also installs to /Applications and launches it
 ```
 
-`swift test` runs the tests that need no permissions, as every push does. `DECAMP_LIVE_TESTS=1 swift test`
-also moves real windows, belonging to a small test app, between your monitors. It needs two monitors and
-Accessibility access for your terminal.
+`swift test` runs the tests that need no permissions. `DECAMP_LIVE_TESTS=1 swift test` also moves real windows,
+belonging to a small test app, between your monitors. It needs two monitors and Accessibility access for your
+terminal. Every push runs both on macOS 15 and 26, on Intel and Apple silicon, with a virtual second monitor.
 
 - `DecampKit` finds and moves windows, and holds the geometry behind it.
 - `DecampUI` is the panel and its model.

@@ -1,0 +1,27 @@
+name: Something's off
+description: Decamp didn't do what you expected
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+      description: If a permission step didn't match what macOS showed you, say which one. Check screenshots for anything private first.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: macOS version
+      placeholder: "27.3.1"
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Your Mac
+      options: [Apple silicon, Intel, Not sure]
+  - type: dropdown
+    attributes:
+      label: What did you allow Decamp to control?
+      options: [Every app, Only apps I pick, I couldn't finish allowing it, Not sure]
+  - type: input
+    attributes:
+      label: Your monitors
+      placeholder: "Two side by side, both 1920 x 1080"

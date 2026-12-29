@@ -26,7 +26,9 @@ struct LiveTests {
     }
 
     /// A full-screen window hides the app's other windows, which used to leave them behind.
-    @Test func windowsBehindAFullScreenOneMoveToo() async throws {
+    @Test(.disabled(if: ProcessInfo.processInfo.environment["DECAMP_SKIP_FULL_SCREEN"] == "1",
+                    "macOS never finishes the full-screen animation on this machine"))
+    func windowsBehindAFullScreenOneMoveToo() async throws {
         try requireSetup()
         let app = try TestApp("--full-screen")
         defer { app.quit() }

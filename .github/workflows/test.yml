@@ -1,14 +1,28 @@
 name: Test
 on:
   push:
-    branches: [main]
+    branches: [main, "ci-*"]
   pull_request:
 permissions:
   contents: read
 jobs:
   test:
-    runs-on: macos-15
-    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Add a second monitor
+        run: |
+          clang -fobjc-arc -framework AppKit -Wl,-undefined,dynamic_lookup Tests/virtual-display.m -o "$RUNNER_TEMP/virtual-display"
+          nohup "$RUNNER_TEMP/virtual-display" > "$RUNNER_TEMP/displays.txt" 2>&1 &
+          sleep 6
+          cat "$RUNNER_TEMP/displays.txt"
       - run: swift test
+        env:
+          DECAMP_LIVE_TESTS: 1
+          # GitHub's macOS 26 Intel machines leave a full-screen window stuck halfway, with or without Decamp.
+          DECAMP_SKIP_FULL_SCREEN: ${{ matrix.os == 'macos-26-intel' && '1' || '0' }}
