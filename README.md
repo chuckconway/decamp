@@ -43,6 +43,10 @@ and collects nothing.
 ./build.sh install   # also installs to /Applications and launches it
 ```
 
+`swift test` runs the tests that need no permissions, as every push does. `DECAMP_LIVE_TESTS=1 swift test`
+also moves real windows, belonging to a small test app, between your monitors. It needs two monitors and
+Accessibility access for your terminal.
+
 - `DecampKit` finds and moves windows, and holds the geometry behind it.
 - `DecampUI` is the panel and its model.
 - `Decamp` is the menu bar icon and the window the panel lives in.

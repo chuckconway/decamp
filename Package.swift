@@ -12,6 +12,8 @@ let package = Package(
         .target(name: "DecampKit"),
         .target(name: "DecampUI", dependencies: ["DecampKit"]),
         .executableTarget(name: "Decamp", dependencies: ["DecampUI"]),
-        .testTarget(name: "DecampTests", dependencies: ["DecampKit", "DecampUI"]),
+        // An app with ordinary windows, for the live tests to move around.
+        .executableTarget(name: "TestWindows", path: "Tests/TestWindows"),
+        .testTarget(name: "DecampTests", dependencies: ["DecampKit", "DecampUI", "TestWindows"]),
     ]
 )
