@@ -1,0 +1,240 @@
+import DecampKit
+import SwiftUI
+
+private extension Color {
+    init(_ hex: UInt32) {
+        self.init(
+            red: Double(hex >> 16 & 0xff) / 255, green: Double(hex >> 8 & 0xff) / 255, blue: Double(hex & 0xff) / 255)
+    }
+    static let wall = Color(0x12343a)
+    static let desk = Color(0x0c272c)
+    static let chalk = Color(0xf3f7f4)
+    static let mist = Color(0xa9c4c5)
+    static let coral = Color(0xff7d5c)
+}
+
+private let wallpapers: [[Color]] = [
+    [Color(0x2c7f86), Color(0x1b5560)], [Color(0xd9795b), Color(0xa84a45)],
+    [Color(0xc9a24a), Color(0x8d6a2c)], [Color(0x7b83c4), Color(0x4a4f8a)],
+]
+
+public struct DecampPanel: View {
+    let model: DecampModel
+
+    public init(model: DecampModel) { self.model = model }
+
+    public var body: some View {
+        let layout = model.layout
+        VStack(spacing: 0) {
+            header
+            if model.isTrusted { scene(layout) } else { permission }
+            footer
+        }
+        .frame(width: layout.bounds.width)
+        .background(Color.wall)
+        .foregroundStyle(Color.chalk)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(model.headline).font(.system(size: 21, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                Text(model.detail).font(.system(size: 13)).foregroundStyle(Color.mist)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            if model.canPutBack {
+                Button("Put back") { model.putBack() }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(0xffa68e))
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+            }
+            Button { model.onClose() } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color(0xc4d6d6))
+                    .frame(width: 28, height: 28)
+                    .background(Color(0x2a5960), in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close")
+        }
+        .padding(EdgeInsets(top: 18, leading: 24, bottom: 8, trailing: 18))
+    }
+
+    private var permission: some View {
+        Button { model.openAccessSettings() } label: {
+            Text("Open Accessibility settings")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color(0x2a0f08))
+                .padding(.horizontal, 20).padding(.vertical, 12)
+                .background(Color.coral, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(EdgeInsets(top: 10, leading: 24, bottom: 26, trailing: 24))
+    }
+
+    private var footer: some View {
+        HStack {
+            Toggle("Open at login", isOn: Binding(get: { model.opensAtLogin }, set: { _ in model.toggleLogin() }))
+                .toggleStyle(.switch).controlSize(.small).tint(Color.coral)
+            Spacer()
+            Button("Quit Decamp") { NSApp.terminate(nil) }
+                .buttonStyle(.plain).padding(.vertical, 8).contentShape(Rectangle())
+        }
+        .font(.system(size: 13))
+        .foregroundStyle(Color(0xc4d6d6))
+        .padding(.horizontal, 24)
+        .frame(height: 52)
+        .background(Color.desk)
+        .overlay(alignment: .top) { Color(0x1f464c).frame(height: 1) }
+    }
+
+    private func scene(_ layout: SceneLayout) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(layout.desks.indices, id: \.self) { Color.desk.placed(layout.desks[$0]) }
+            ForEach(Array(layout.monitors.enumerated()), id: \.element.display.id) { index, monitor in
+                hardware(monitor, colors: wallpapers[index % wallpapers.count])
+            }
+            // Drawn in one layer above every monitor, so a window can fly from one to another.
+            ForEach(model.windows) { window in
+                if let monitor = layout.monitors.first(where: { $0.display.id == window.displayID }) {
+                    miniature(window, on: monitor)
+                }
+            }
+            ForEach(layout.monitors, id: \.display.id) { monitor in
+                clickTarget(monitor)
+                caption(monitor)
+                tray(monitor)
+            }
+            if let drag = model.drag, let app = drag.cargo.app {
+                AppIcon(image: model.icon(app))
+                    .shadow(color: .black.opacity(0.5), radius: 8, y: 5)
+                    .placed(CGRect(x: drag.location.x - 24, y: drag.location.y - 24, width: 48, height: 48))
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(width: layout.bounds.width, height: layout.bounds.height, alignment: .topLeading)
+        .contentShape(Rectangle())
+        // High priority, so a drag that starts on an icon or a monitor isn't also a click on it.
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 5, coordinateSpace: .local)
+                .onChanged { model.dragged(from: $0.startLocation, to: $0.location) }
+                .onEnded { _ in model.dropped() })
+        .disabled(model.isMoving)
+    }
+
+    private func hardware(_ monitor: SceneLayout.Monitor, colors: [Color]) -> some View {
+        let s = monitor.screen
+        return ZStack(alignment: .topLeading) {
+            Color(0x7d9698).placed(CGRect(x: s.midX - 13, y: s.maxY + 5, width: 26, height: 15))
+            RoundedRectangle(cornerRadius: 2).fill(Color(0xb9cbca))
+                .placed(CGRect(x: s.midX - 32, y: s.maxY + 19, width: 64, height: 5))
+            RoundedRectangle(cornerRadius: 10).fill(Color(0x05161a))
+                .strokeBorder(Color(0x5b7679), lineWidth: 1).placed(s.insetBy(dx: -6, dy: -6))
+            RoundedRectangle(cornerRadius: 5)
+                .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)).placed(s)
+        }
+    }
+
+    private func miniature(_ window: WindowInfo, on monitor: SceneLayout.Monitor) -> some View {
+        let rect = monitor.miniature(of: window.frame)
+        let active = model.highlighted
+        let dimmed = active?.app != nil && (active?.app != window.app || active?.source.id != window.displayID)
+        let icon = min(26, rect.width * 0.6, rect.height * 0.6)
+        return RoundedRectangle(cornerRadius: 4)
+            .fill(Color(0xf6f4ee))
+            .strokeBorder(.black.opacity(0.18), lineWidth: 0.5)
+            .overlay { AppIcon(image: model.icon(window.app)).frame(width: icon, height: icon) }
+            .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+            .opacity(dimmed ? 0.3 : window.isMinimized ? 0.45 : 1)
+            .placed(rect)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private func clickTarget(_ monitor: SceneLayout.Monitor) -> some View {
+        let display = monitor.display
+        let cargo = DecampModel.Cargo(source: display)
+        let isDropTarget = model.drag?.target?.id == display.id
+        let ring: Color = isDropTarget ? .coral : model.picked.map { $0.source.id == display.id ? .chalk : .coral }
+            ?? (model.hovered == cargo ? .chalk : .clear)
+        return Button { model.click(display) } label: {
+            RoundedRectangle(cornerRadius: 11).strokeBorder(ring, lineWidth: 3).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover($0, cargo) }
+        .accessibilityLabel(model.picked == nil ? "Move everything on \(display.name)" : display.name)
+        .placed(monitor.screen.insetBy(dx: -8, dy: -8))
+    }
+
+    private func caption(_ monitor: SceneLayout.Monitor) -> some View {
+        let display = monitor.display
+        let count = model.windows(on: display).count
+        let isTarget = model.drag?.target?.id == display.id || (model.picked != nil && model.picked?.source.id != display.id)
+        let text = isTarget ? (model.drag == nil ? "Send here" : "Drop here") : !model.hasLoaded ? "Looking…" : count == 0 ? "Clear" : count == 1 ? "1 window" : "\(count) windows"
+        return VStack(spacing: 1) {
+            Text(display.name).font(.system(size: 15, weight: .semibold))
+            Text(text).font(.system(size: 13)).foregroundStyle(isTarget ? Color(0xffa68e) : Color.mist)
+        }
+        .placed(monitor.caption)
+    }
+
+    private func tray(_ monitor: SceneLayout.Monitor) -> some View {
+        let apps = model.apps(on: monitor.display)
+        let rows = stride(from: 0, to: apps.count, by: monitor.iconsPerRow).map {
+            Array(apps[$0..<min($0 + monitor.iconsPerRow, apps.count)])
+        }
+        return VStack(spacing: 0) {
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 0) {
+                    ForEach(row, id: \.pid) { app in
+                        let cargo = DecampModel.Cargo(source: monitor.display, app: app)
+                        let lit = model.highlighted == cargo || model.picked == cargo
+                        Button { model.click(app, on: monitor.display) } label: {
+                            AppIcon(image: model.icon(app)).padding(4)
+                                .frame(width: SceneLayout.iconCell, height: SceneLayout.iconCell)
+                                .background(lit ? Color(0x2a5960) : .clear, in: RoundedRectangle(cornerRadius: 9))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .onHover { hover($0, cargo) }
+                        .accessibilityLabel("Move \(app.name) from \(monitor.display.name)")
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .placed(monitor.tray)
+    }
+
+    private func hover(_ inside: Bool, _ cargo: DecampModel.Cargo) {
+        guard model.drag == nil else { return }
+        if inside { model.hovered = cargo } else if model.hovered == cargo { model.hovered = nil }
+    }
+}
+
+private struct AppIcon: View {
+    let image: NSImage?
+
+    var body: some View {
+        if let image {
+            Image(nsImage: image).resizable().interpolation(.high)
+        } else {
+            Image(systemName: "macwindow").resizable().scaledToFit().foregroundStyle(Color.mist)
+        }
+    }
+}
+
+private extension View {
+    /// Puts the view at `rect` in a top-leading ZStack.
+    func placed(_ rect: CGRect) -> some View {
+        frame(width: rect.width, height: rect.height).offset(x: rect.minX, y: rect.minY)
+    }
+}

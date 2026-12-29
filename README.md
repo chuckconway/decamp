@@ -1,0 +1,52 @@
+# Decamp
+
+Moves your open windows from one monitor to another. A free menu bar app for macOS 15 and later.
+
+![Decamp's panel: two monitors with their open windows, and the apps on each](docs/panel.png)
+
+It's for a monitor you share with another computer. When you switch it to the other input, your Mac still
+thinks it's connected, and leaves windows on a screen you can't see. Decamp shows you what's there and
+brings it back.
+
+## Use
+
+Click the menu bar icon to see your monitors with their open windows.
+
+- **Move everything:** click a monitor.
+- **Move one app:** click its icon under the monitor, or drag the icon or one of its windows to another monitor.
+- **Three or more monitors:** click what to move, then the monitor to send it to. Or just drag it there.
+- **Put back** undoes the last move. Click it again to undo earlier ones.
+
+Windows keep their size and relative position. Minimized windows move too, and full-screen windows leave
+full screen, move, and go back in.
+
+The ✕ hides the panel. **Quit Decamp** also removes the menu bar icon.
+
+## Install
+
+Download the zip from [Releases](https://github.com/chuckconway/decamp/releases/latest), unzip it, and move
+Decamp to your Applications folder. It's signed and notarized by Apple.
+
+The first time, Decamp asks for Accessibility access, which macOS requires for any app that moves other
+apps' windows. It uses that to read where windows are and to move them. Decamp makes no network connections
+and collects nothing.
+
+## Limits
+
+- Only windows on the Space you're looking at can be moved. macOS doesn't show apps the others.
+- A few apps don't let their windows be moved. Decamp names them when that happens.
+
+## Build
+
+```sh
+./build.sh           # tests, then builds build/Decamp.app
+./build.sh install   # also installs to /Applications and launches it
+```
+
+- `DecampKit` finds and moves windows, and holds the geometry behind it.
+- `DecampUI` is the panel and its model.
+- `Decamp` is the menu bar icon and the window the panel lives in.
+
+## License
+
+[MIT](LICENSE)
