@@ -77,22 +77,62 @@ public struct DecampPanel: View {
             if DecampModel.choosesApps {
                 VStack(alignment: .leading, spacing: 8) {
                     step(1, "Open settings, click **+** and choose **Decamp**.")
-                    step(2, "Click **Override System Protections**, so it can move any app. "
-                        + "To allow only certain apps, click **Choose Apps** instead.")
-                    step(3, "Confirm what macOS shows you, then click Decamp in the menu bar again.")
+                    step(2, "Click **Override System Protections**.")
+                    step(3, "macOS shows five warnings. Click **OK** beside each one, then "
+                        + "**Allow System & App Protection Override**.")
+                    step(4, "Click Decamp in the menu bar again.")
                 }
             }
-            Button { model.openAccessSettings() } label: {
-                Text("Open settings")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color(0x2a0f08))
-                    .padding(.horizontal, 20).padding(.vertical, 12)
-                    .background(Color.coral, in: Capsule())
+            if model.explainsAccess { explanation }
+            HStack(spacing: 20) {
+                Button { model.openAccessSettings() } label: {
+                    Text("Open settings")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color(0x2a0f08))
+                        .padding(.horizontal, 20).padding(.vertical, 12)
+                        .background(Color.coral, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                link(model.explainsAccess ? "Show less" : "What am I agreeing to?") { model.toggleExplanation() }
             }
-            .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(EdgeInsets(top: 10, leading: 24, bottom: 26, trailing: 24))
+    }
+
+    private var explanation: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            point(DecampModel.choosesApps
+                ? "**The warnings are the same for every app that asks.** They cover everything macOS would let it do, "
+                    + "like reading your data and controlling your Mac."
+                : "**This is a powerful permission.** macOS would let an app that has it read your screen and control "
+                    + "your Mac.")
+            point("**What Decamp does:** sees which apps are open and where their windows are, and moves them. It looks "
+                + "only while this panel is open or it’s moving windows.")
+            point("**What it doesn’t do:** open your files, messages or photos, read web pages, window titles or what "
+                + "you type, or connect to the internet.")
+            point("**macOS can’t hold Decamp to that,** so you’re trusting the app. Its code is public.")
+            if DecampModel.choosesApps {
+                point("**To allow less,** click **Choose Apps** in step 2. Decamp then moves only the apps you pick.")
+                link("Compare Decamp with each warning") { model.openWarningsPage() }
+            }
+        }
+        .padding(EdgeInsets(top: 14, leading: 16, bottom: DecampModel.choosesApps ? 8 : 14, trailing: 16))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.desk, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private func point(_ text: String) -> some View {
+        Text(LocalizedStringKey(text)).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func link(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(.plain)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Color(0xffa68e))
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
     }
 
     private func step(_ number: Int, _ text: String) -> some View {

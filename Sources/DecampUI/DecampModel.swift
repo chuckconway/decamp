@@ -31,6 +31,8 @@ public final class DecampModel {
     private(set) var drag: Drag?
     /// What the panel should point out: the app being dragged, pointed at or picked.
     var highlighted: Cargo? { drag?.cargo ?? hovered ?? picked }
+    /// Whether the permission screen also explains what allowing Decamp means.
+    private(set) var explainsAccess = false
     private(set) var result: String?
     private(set) var problem: String?
     /// Moves that can still be put back, latest last.
@@ -116,6 +118,7 @@ public final class DecampModel {
     public func open() {
         (picked, hovered, drag, result, problem) = (nil, nil, nil, nil, nil)
         opensAtLogin = SMAppService.mainApp.status == .enabled
+        explainsAccess = false
         if !AXIsProcessTrusted() { access = .none }
         displays = Display.connected()
     }
@@ -245,6 +248,15 @@ public final class DecampModel {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         let pane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
         if let url = URL(string: pane) { NSWorkspace.shared.open(url) }
+    }
+
+    public func toggleExplanation() {
+        explainsAccess.toggle()
+        onResize()
+    }
+
+    func openWarningsPage() {
+        if let url = URL(string: "https://chuckconway.github.io/decamp/#permission") { NSWorkspace.shared.open(url) }
     }
 
     func toggleLogin() {

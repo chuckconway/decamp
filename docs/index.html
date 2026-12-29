@@ -24,7 +24,7 @@
     <h1>Get your windows back from the other monitor</h1>
     <div>
       <p>You switch a shared monitor to your work computer. Your Mac thinks it's still there, and leaves windows on a screen you can't see. Decamp moves them, from the menu bar.</p>
-      <p class="actions"><a class="button" href="https://github.com/chuckconway/decamp/releases/download/v0.9.1/Decamp-0.9.1.zip">Download for Mac</a><span>Free. macOS 15 or later.</span></p>
+      <p class="actions"><a class="button" href="https://github.com/chuckconway/decamp/releases/download/v0.9.2/Decamp-0.9.2.zip">Download for Mac</a><span>Free. macOS 15 or later.</span></p>
     </div>
   </div>
   <div class="wrap">
@@ -78,21 +78,56 @@
     <div>
       <h2>Install Decamp</h2>
       <ol>
-        <li><a href="https://github.com/chuckconway/decamp/releases/download/v0.9.1/Decamp-0.9.1.zip">Download Decamp 0.9.1</a> and open the zip.</li>
+        <li><a href="https://github.com/chuckconway/decamp/releases/download/v0.9.2/Decamp-0.9.2.zip">Download Decamp 0.9.2</a> and open the zip.</li>
         <li>Drag <strong>Decamp</strong> into your <strong>Applications</strong> folder and open it. Two small monitors appear in the menu bar.</li>
-        <li>Click them, then <strong>Open settings</strong>. On macOS 27.3 or later, click <strong>+</strong>, choose Decamp, then <strong>Override System Protections</strong>. On earlier versions, turn Decamp on in the list.</li>
+        <li>Click them, then <strong>Open settings</strong>. On macOS 27.3 or later, <a href="#permission">macOS will show some warnings</a>. On earlier versions, turn Decamp on in the list.</li>
       </ol>
       <p>For Apple silicon and Intel, signed and notarized by Apple. This is an early version, tested so far on macOS 27 with Apple silicon. If something's off on your Mac, <a href="https://github.com/chuckconway/decamp/issues">tell me on GitHub</a>.</p>
     </div>
     <div>
       <h2>Good to know</h2>
-      <h3>Why macOS warns you about it</h3>
-      <p>Moving other apps' windows takes a powerful permission, called Accessibility before macOS 27.3 and System &amp; App Protection Override since. It would let an app read your screen and control your Mac. Decamp uses it only to read where windows are and to move them. On 27.3 you can also limit it to the apps you choose.</p>
+      <h3>When it looks at your windows</h3>
+      <p>Only while its panel is open or it's moving something. The rest of the time it's just an icon in the menu bar.</p>
       <h3>What leaves your Mac</h3>
       <p>Nothing. Decamp never connects to the internet, and <a href="https://github.com/chuckconway/decamp">the code is open</a> if you'd like to check.</p>
       <h3>What it can't move</h3>
       <p>Windows on Spaces other than the one you're looking at, and the few apps that don't let their windows be moved.</p>
     </div>
+  </div>
+</section>
+
+<section class="wall" id="permission">
+  <div class="wrap">
+    <div class="get">
+      <div>
+        <h2>macOS will warn you. Here's why</h2>
+        <p class="lead">Moving other apps' windows takes one of the most powerful permissions a Mac has. macOS can't grant just the part Decamp needs, so it warns you about everything the permission allows. Every app that asks gets the same warnings.</p>
+      </div>
+      <div>
+        <h3>Allow Decamp on macOS 27.3 or later</h3>
+        <ol>
+          <li>Click Decamp in the menu bar, then <strong>Open settings</strong>.</li>
+          <li>Click <strong>+</strong> and choose Decamp under Recently Requested.</li>
+          <li>Click <strong>Override System Protections</strong>.</li>
+          <li>Click <strong>OK</strong> beside each of the five warnings, then <strong>Allow System &amp; App Protection Override</strong>. macOS asks for your password.</li>
+        </ol>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th scope="col">macOS warns that an app could</th><th scope="col">What Decamp does</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Read, change, delete, and export all your data</th><td>Never opens your files, mail, messages or photos.</td></tr>
+        <tr><th scope="row">View hidden and recently deleted photos</th><td>Never opens your photo library.</td></tr>
+        <tr><th scope="row">View history and browse as you on websites</th><td>Moves your browser's windows like any others. Never reads pages, tabs or history.</td></tr>
+        <tr><th scope="row">Control your Mac, apps, and settings</th><td>Moves and resizes windows, and takes them in and out of full screen. Changes no settings, except Open at login if you turn it on.</td></tr>
+        <tr><th scope="row">Read and monitor everything</th><td>Reads which apps are open, and the position, size and kind of their windows. Never reads titles, contents or what you type. While its panel is open, it notices clicks elsewhere so it can close.</td></tr>
+      </tbody>
+    </table>
+    <dl>
+      <div><dt>You're trusting the app</dt><dd>macOS doesn't hold Decamp to this list. That's why <a href="https://github.com/chuckconway/decamp/tree/main/Sources">all of its code is public</a>, and why it never connects to the internet.</dd></div>
+      <div><dt>You can allow less</dt><dd>Click <strong>Choose Apps</strong> in step 3 and pick the ones Decamp may move. It leaves the rest behind, and tells you which.</dd></div>
+      <div><dt>You can take it back</dt><dd>Select Decamp under System &amp; App Protection Override and click <strong>−</strong>. It can't move windows after that.</dd></div>
+    </dl>
   </div>
   <footer class="wrap"><span>Decamp is free and open source, under the MIT license.</span><a href="https://github.com/chuckconway/decamp">Source on GitHub</a></footer>
 </section>
