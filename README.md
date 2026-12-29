@@ -30,9 +30,16 @@ The ✕ hides the panel. **Quit Decamp** also removes the menu bar icon.
 Download the zip from [Releases](https://github.com/chuckconway/decamp/releases/latest), unzip it, and move
 Decamp to your Applications folder. It's signed and notarized by Apple.
 
-The first time, Decamp asks for Accessibility access, which macOS requires for any app that moves other
-apps' windows. It uses that to read where windows are and to move them. Decamp makes no network connections
-and collects nothing.
+The first time, click its icon and then **Open settings**, and allow Decamp there. macOS requires that for any
+app that moves other apps' windows:
+
+- **macOS 27.3 or later:** under System & App Protection Override, click **+** and choose Decamp. **Override
+  System Protections** lets it move any app's windows. **Choose Apps** limits it to the ones you pick, and
+  Decamp tells you when others are left out.
+- **Earlier versions:** turn Decamp on under Accessibility.
+
+Decamp uses this to read where windows are and to move them. It makes no network connections and collects
+nothing.
 
 ## Limits
 

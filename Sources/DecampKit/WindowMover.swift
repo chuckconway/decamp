@@ -63,19 +63,34 @@ public struct TargetApp: Sendable, Hashable {
     }
 }
 
+/// What the running apps answered when asked for their windows.
+public struct Survey: Sendable {
+    /// Every movable window Accessibility can see, back to front.
+    public var windows: [WindowInfo]
+    /// Apps macOS doesn't let us control.
+    public var refused: [TargetApp]
+}
+
 public enum WindowMover {
     private static let fullScreen = "AXFullScreen"
 
-    /// Every movable window Accessibility can see, back to front. Blocks, like `move`.
-    public static func windows(displays: [Display], apps: [TargetApp]) -> [WindowInfo] {
+    static func windows(displays: [Display], apps: [TargetApp]) -> [WindowInfo] {
+        survey(displays: displays, apps: apps).windows
+    }
+
+    /// Asks every app for its windows. Blocks, like `move`.
+    public static func survey(displays: [Display], apps: [TargetApp]) -> Survey {
         limitWaiting()
         let frames = displays.map(\.frame)
         // Ask every app at once, so the wait is for the slowest one and not for the sum of them all.
-        let answers = OSAllocatedUnfairLock(initialState: [[WindowInfo]](repeating: [], count: apps.count))
+        let answers = OSAllocatedUnfairLock(initialState: [[WindowInfo]?](repeating: [], count: apps.count))
         DispatchQueue.concurrentPerform(iterations: apps.count) { i in
             let app = apps[i]
-            let element = AXUIElementCreateApplication(app.pid)
-            let windows = (element.value(kAXWindowsAttribute) as? [AXUIElement] ?? []).compactMap { window -> WindowInfo? in
+            var value: CFTypeRef?
+            let error = AXUIElementCopyAttributeValue(
+                AXUIElementCreateApplication(app.pid), kAXWindowsAttribute as CFString, &value)
+            if error == .apiDisabled { return answers.withLock { $0[i] = nil } }
+            let windows = (value as? [AXUIElement] ?? []).compactMap { window -> WindowInfo? in
                 guard let frame = window.frame, isRealWindow(window, size: frame.size, of: app),
                       let index = Placement.displayIndex(of: frame, in: frames) else { return nil }
                 return WindowInfo(
@@ -85,12 +100,15 @@ public enum WindowMover {
             }
             answers.withLock { $0[i] = windows }
         }
-        let found = answers.withLock { $0 }.flatMap { $0 }
+        let answered = answers.withLock { $0 }
+        let found = answered.compactMap { $0 }.flatMap { $0 }
         let order = frontToBack()
         func depth(_ window: WindowInfo) -> Int {
             order.firstIndex { $0.pid == window.app.pid && $0.frame == window.frame } ?? .max
         }
-        return found.map { ($0, depth($0)) }.sorted { $0.1 > $1.1 }.map(\.0)
+        return Survey(
+            windows: found.map { ($0, depth($0)) }.sorted { $0.1 > $1.1 }.map(\.0),
+            refused: zip(apps, answered).compactMap { $1 == nil ? $0 : nil })
     }
 
     /// Moves every window of `apps` that is mostly on `source` to `destination`. Blocks while apps

@@ -27,7 +27,12 @@ public struct DecampPanel: View {
         let layout = model.layout
         VStack(spacing: 0) {
             header
-            if model.isTrusted { scene(layout) } else { permission }
+            if model.access == .none {
+                permission
+            } else {
+                if let notice = model.accessNotice { limited(notice) }
+                scene(layout)
+            }
             footer
         }
         .frame(width: layout.bounds.width)
@@ -68,16 +73,49 @@ public struct DecampPanel: View {
     }
 
     private var permission: some View {
-        Button { model.openAccessSettings() } label: {
-            Text("Open Accessibility settings")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color(0x2a0f08))
-                .padding(.horizontal, 20).padding(.vertical, 12)
-                .background(Color.coral, in: Capsule())
+        VStack(alignment: .leading, spacing: 18) {
+            if DecampModel.choosesApps {
+                VStack(alignment: .leading, spacing: 8) {
+                    step(1, "Open settings, click **+** and choose **Decamp**.")
+                    step(2, "Click **Override System Protections**, so it can move any app. "
+                        + "To allow only certain apps, click **Choose Apps** instead.")
+                    step(3, "Confirm what macOS shows you, then click Decamp in the menu bar again.")
+                }
+            }
+            Button { model.openAccessSettings() } label: {
+                Text("Open settings")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color(0x2a0f08))
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .background(Color.coral, in: Capsule())
+            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(EdgeInsets(top: 10, leading: 24, bottom: 26, trailing: 24))
+    }
+
+    private func step(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("\(number)").font(.system(size: 13, weight: .bold).monospacedDigit()).foregroundStyle(Color(0xffa68e))
+            Text(LocalizedStringKey(text)).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Shown while macOS lets Decamp control only some of the running apps.
+    private func limited(_ notice: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(0xffa68e)).accessibilityHidden(true)
+            Text(notice).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("Open settings") { model.openAccessSettings() }
+                .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(Color(0xffa68e))
+                .padding(.vertical, 6).contentShape(Rectangle())
+        }
+        .font(.system(size: 13))
+        .padding(.horizontal, 14).padding(.vertical, 5)
+        .background(Color.desk, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(EdgeInsets(top: 4, leading: 20, bottom: 8, trailing: 20))
     }
 
     private var footer: some View {
@@ -178,7 +216,7 @@ public struct DecampPanel: View {
         let display = monitor.display
         let count = model.windows(on: display).count
         let isTarget = model.drag?.target?.id == display.id || (model.picked != nil && model.picked?.source.id != display.id)
-        let text = isTarget ? (model.drag == nil ? "Send here" : "Drop here") : !model.hasLoaded ? "Looking…" : count == 0 ? "Clear" : count == 1 ? "1 window" : "\(count) windows"
+        let text = isTarget ? (model.drag == nil ? "Send here" : "Drop here") : !model.hasLoaded ? "Looking…" : count == 0 ? (model.access == .all ? "Clear" : "None it can move") : count == 1 ? "1 window" : "\(count) windows"
         return VStack(spacing: 1) {
             Text(display.name).font(.system(size: 15, weight: .semibold))
             Text(text).font(.system(size: 13)).foregroundStyle(isTarget ? Color(0xffa68e) : Color.mist)

@@ -58,7 +58,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         fit()
         panel.makeKeyAndOrderFront(nil)
         closeOnOutsideClick()
-        if AXIsProcessTrusted() { Task { await model.refresh() } } else { waitForAccess() }
+        Task {
+            await model.refresh()
+            if panel.isVisible, model.access == .none { waitForAccess() }
+        }
     }
 
     private func closeOnOutsideClick() {
@@ -80,10 +83,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Fills the panel in as soon as access is granted.
     private func waitForAccess() {
         accessCheck?.invalidate()
-        accessCheck = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] timer in
-            guard AXIsProcessTrusted() else { return }
-            timer.invalidate()
-            MainActor.assumeIsolated { _ = Task { await self?.model.refresh() } }
+        accessCheck = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, AXIsProcessTrusted() else { return }
+                Task {
+                    await self.model.refresh()
+                    if self.model.access != .none { self.accessCheck?.invalidate() }
+                }
+            }
         }
     }
 

@@ -15,7 +15,7 @@ public final class DecampModel {
 
     public private(set) var displays: [Display] = []
     private(set) var windows: [WindowInfo] = []
-    private(set) var isTrusted = true
+    public private(set) var access = Access.all
     private(set) var isMoving = false
     private(set) var hasLoaded = false
     private(set) var opensAtLogin = false
@@ -43,9 +43,10 @@ public final class DecampModel {
 
     public init() {}
 
-    public init(sample displays: [Display], windows: [WindowInfo]) {
+    public init(sample displays: [Display], windows: [WindowInfo], access: Access = .all) {
         self.displays = displays
         self.windows = windows
+        self.access = access
         hasLoaded = true
     }
 
@@ -66,7 +67,7 @@ public final class DecampModel {
     }
 
     var headline: String {
-        if !isTrusted { return "Decamp needs your permission" }
+        if access == .none { return "Decamp needs your permission" }
         if displays.count < 2 { return "Only one monitor is connected" }
         if isMoving { return "Moving…" }
         if let app = drag?.cargo.app { return "Moving \(app.name)" }
@@ -75,12 +76,30 @@ public final class DecampModel {
     }
 
     var detail: String {
-        if !isTrusted { return "Turn it on in Accessibility settings to move windows." }
+        if access == .none {
+            return Self.choosesApps
+                ? "macOS asks you to allow any app that moves other apps’ windows."
+                : "Turn it on in Accessibility settings to move windows."
+        }
         if displays.count < 2 { return "Connect another one to move windows between them." }
         if let drag { return drag.target.map { "Let go to move it to \($0.name)." } ?? "Drop it on another monitor." }
         if picked != nil { return "Click a monitor to send \(picked?.app == nil ? "everything" : "it") there." }
         if let hovered, !isMoving { return describe(hovered) }
         return problem ?? "Click a monitor to move everything, or click or drag one app."
+    }
+
+    /// Since 27.3, macOS lists this permission as System & App Protection Override. Apps are added to
+    /// it by hand, for every app or only chosen ones.
+    static let choosesApps = if #available(macOS 27.3, *) { true } else { false }
+
+    /// Says which apps' windows stay behind when macOS only lets Decamp control some apps.
+    var accessNotice: String? {
+        guard case .some(let refused) = access else { return nil }
+        let names = refused.map(\.name).sorted()
+        let rest = names.count - 2
+        let listed = names.prefix(2) + (rest > 0 ? ["\(rest) other app\(rest == 1 ? "" : "s")"] : [])
+        let list = listed.count == 1 ? listed[0] : "\(listed.dropLast().joined(separator: ", ")) and \(listed.last!)"
+        return "Decamp isn’t allowed to move \(list)."
     }
 
     private func describe(_ cargo: Cargo) -> String {
@@ -97,20 +116,21 @@ public final class DecampModel {
     public func open() {
         (picked, hovered, drag, result, problem) = (nil, nil, nil, nil, nil)
         opensAtLogin = SMAppService.mainApp.status == .enabled
-        isTrusted = AXIsProcessTrusted()
+        if !AXIsProcessTrusted() { access = .none }
         displays = Display.connected()
     }
 
     public func refresh() async {
-        isTrusted = AXIsProcessTrusted()
+        let isTrusted = AXIsProcessTrusted()
         let displays = Display.connected()
         let apps = isTrusted ? TargetApp.running() : []
-        let windows = await Task.detached(priority: .userInitiated) {
-            WindowMover.windows(displays: displays, apps: apps)
+        let survey = await Task.detached(priority: .userInitiated) {
+            WindowMover.survey(displays: displays, apps: apps)
         }.value
         withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .snappy(duration: 0.5)) {
             self.displays = displays
-            self.windows = windows
+            windows = survey.windows
+            access = Access(isTrusted: isTrusted, apps: apps, refused: survey.refused)
             hasLoaded = true
         }
         onResize()
@@ -183,7 +203,8 @@ public final class DecampModel {
         } then: { [self] outcome in
             if !outcome.moved.isEmpty { history.append(outcome.moved) }
             if outcome.moved.isEmpty, outcome.failed.isEmpty {
-                result = "\(cargo.source.name) is already clear"
+                result = access == .all
+                    ? "\(cargo.source.name) is already clear" : "Nothing Decamp can move on \(cargo.source.name)"
             } else if let app = cargo.app, outcome.failed.isEmpty {
                 result = "\(app.name) moved to \(destination.name)"
             } else {
@@ -219,7 +240,8 @@ public final class DecampModel {
     private static func count(_ n: Int) -> String { n == 1 ? "1 window" : "\(n) windows" }
 
     func openAccessSettings() {
-        // Asking adds Decamp to the list; the value is that of kAXTrustedCheckOptionPrompt.
+        // Asking adds Decamp to the list, or since 27.3 to Recently Requested in its + menu. The value
+        // is that of kAXTrustedCheckOptionPrompt.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         let pane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
         if let url = URL(string: pane) { NSWorkspace.shared.open(url) }
