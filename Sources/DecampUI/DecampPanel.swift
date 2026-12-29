@@ -43,33 +43,44 @@ public struct DecampPanel: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
                 Text(model.headline).font(.system(size: 21, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                Text(model.detail).font(.system(size: 13)).foregroundStyle(Color.mist)
-                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if model.canPutBack {
+                    Button("Put back") { model.putBack() }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color(0xffa68e))
+                        .fixedSize()
+                        .frame(height: 32)
+                        .contentShape(Rectangle())
+                }
+                Button { model.onClose() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Color(0xc4d6d6))
+                        .frame(width: 28, height: 28)
+                        .background(Color(0x2a5960), in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
             }
-            Spacer(minLength: 0)
-            if model.canPutBack {
-                Button("Put back") { model.putBack() }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(0xffa68e))
-                    .padding(.vertical, 8)
-                    .contentShape(Rectangle())
-            }
-            Button { model.onClose() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color(0xc4d6d6))
-                    .frame(width: 28, height: 28)
-                    .background(Color(0x2a5960), in: Circle())
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Close")
+            .frame(height: 32)
+            // Only the resting text sets the height, so nothing below moves as the pointer does.
+            Text(model.restingDetail)
+                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                .opacity(model.passingDetail == nil ? 1 : 0)
+                .accessibilityHidden(model.passingDetail != nil)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .topLeading) {
+                    if let passing = model.passingDetail { Text(passing).lineLimit(1).truncationMode(.middle) }
+                }
+                .font(.system(size: 13)).foregroundStyle(Color.mist)
+                .padding(.trailing, 6)
         }
-        .padding(EdgeInsets(top: 18, leading: 24, bottom: 8, trailing: 18))
+        .padding(EdgeInsets(top: 14, leading: 24, bottom: 8, trailing: 18))
     }
 
     private var permission: some View {

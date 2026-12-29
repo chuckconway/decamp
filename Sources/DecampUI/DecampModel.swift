@@ -43,7 +43,7 @@ public final class DecampModel {
     private(set) var result: String?
     private(set) var problem: String?
     /// Moves that can still be put back, latest last.
-    private var history: [[MovedWindow]] = []
+    var history: [[MovedWindow]] = []
     @ObservationIgnored public var onResize: () -> Void = {}
     @ObservationIgnored var icon: (TargetApp) -> NSImage? = {
         NSRunningApplication(processIdentifier: $0.pid)?.icon
@@ -84,17 +84,24 @@ public final class DecampModel {
         return result ?? "What do you want to move?"
     }
 
-    var detail: String {
+    /// What the panel says while nothing is pointed at, picked or dragged.
+    var restingDetail: String {
         if access == .none {
             return Self.choosesApps
                 ? "How much do you want to allow? You can change it later."
                 : "Turn it on in Accessibility settings to move windows."
         }
         if displays.count < 2 { return "Connect another one to move windows between them." }
+        return problem ?? "Click a monitor to move everything, or click or drag one app."
+    }
+
+    /// Takes the resting detail's place while something is pointed at, picked or dragged.
+    var passingDetail: String? {
+        guard access != .none, displays.count > 1 else { return nil }
         if let drag { return drag.target.map { "Let go to move it to \($0.name)." } ?? "Drop it on another monitor." }
         if picked != nil { return "Click a monitor to send \(picked?.app == nil ? "everything" : "it") there." }
         if let hovered, !isMoving { return describe(hovered) }
-        return problem ?? "Click a monitor to move everything, or click or drag one app."
+        return nil
     }
 
     /// Since 27.3, macOS lists this permission as System & App Protection Override. Apps are added to
