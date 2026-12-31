@@ -43,6 +43,8 @@ if [ "$MODE" = "--release" ]; then
     rm "$ZIP"  # zip again, so the download carries the stapled ticket and opens offline
     ditto -c -k --keepParent "$APP" "$ZIP"
     spctl --assess --type execute --verbose "$APP"
+    # Attach both to the release. The website and chucksregard.com link to the one without a version.
+    cp "$ZIP" build/Decamp.zip
     shasum -a 256 "$ZIP"
     exit 0
 fi
